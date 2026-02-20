@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="../../BackEnd/DoctorProtal/DoctorPortal.Application/DoctorPortal.Application.csproj" />
+  <Project Path="../../BackEnd/DoctorProtal/DoctorProtal.Domain/DoctorPortal.Domain.csproj" />
+  <Project Path="../../BackEnd/DoctorProtal/DoctorProtal.Infrastructure/DoctorPortal.Infrastructure.csproj" />
+  <Project Path="DoctorProtal.WebAPI/DoctorProtal.WebAPI.csproj" />
+</Solution>

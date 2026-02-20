@@ -1,0 +1,6 @@
+@DoctorProtal.WebAPI_HostAddress = http://localhost:5156
+
+GET {{DoctorProtal.WebAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
