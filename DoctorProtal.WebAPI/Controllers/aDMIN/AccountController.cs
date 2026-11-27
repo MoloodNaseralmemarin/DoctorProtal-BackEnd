@@ -1,11 +1,13 @@
 using DoctorPortal.Application.DTOs;
 using DoctorPortal.Application.Services;
+using DoctorPortal.WebAPI.Swagger;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 
-namespace DoctorPortal.WebAPI.Controllers
+namespace DoctorPortal.WebAPI.Controllers.Admin
 {
+    [ApiExplorerSettings(GroupName = SwaggerDocNames.Admin)]
     [ApiController]
     [Route("api/login")]
     public class AccountController : ControllerBase

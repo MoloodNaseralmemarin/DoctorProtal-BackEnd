@@ -2,12 +2,14 @@ using DoctorPortal.Application.DTOs;
 using DoctorPortal.Application.Services;
 using DoctorPortal.Domain.Common;
 using DoctorPortal.Domain.Entities.Users;
+using DoctorPortal.WebAPI.Swagger;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace DoctorPortal.WebAPI.Controllers
+namespace DoctorPortal.WebAPI.Controllers.Admin
 {
     [Authorize(Roles = Roles.Admin)]
+    [ApiExplorerSettings(GroupName = SwaggerDocNames.Admin)]
     [ApiController]
     [Route("api/[controller]")]
     public class GalleryAdminController : ControllerBase

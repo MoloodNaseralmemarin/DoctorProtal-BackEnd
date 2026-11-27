@@ -1,10 +1,11 @@
 using DoctorPortal.Application.DTOs;
 using DoctorPortal.Application.Services;
 using DoctorPortal.Domain.Entities.Users;
+using DoctorPortal.WebAPI.Swagger;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace DoctorPortal.WebAPI.Controllers
+namespace DoctorPortal.WebAPI.Controllers.Admin
 {
     /// <summary>
     /// DoctorProfile is a singleton record.
@@ -13,6 +14,7 @@ namespace DoctorPortal.WebAPI.Controllers
     /// or remove the existing one.
     /// </summary>
     [Authorize(Roles = Roles.Admin)]
+    [ApiExplorerSettings(GroupName = SwaggerDocNames.Admin)]
     [ApiController]
     [Route("api/[controller]")]
     public class DoctorProfileAdminController : ControllerBase

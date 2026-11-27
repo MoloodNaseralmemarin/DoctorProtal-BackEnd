@@ -1,10 +1,12 @@
 using DoctorPortal.Application.DTOs;
 using DoctorPortal.Application.Services;
+using DoctorPortal.WebAPI.Swagger;
 using Microsoft.AspNetCore.Mvc;
 
-namespace DoctorPortal.WebAPI.Controllers
+namespace DoctorPortal.WebAPI.Controllers.Public
 {
     /// <summary>Public doctor profile. Read-only by design.</summary>
+    [ApiExplorerSettings(GroupName = SwaggerDocNames.Public)]
     [ApiController]
     [Route("api/[controller]")]
     public class DoctorProfileController : ControllerBase

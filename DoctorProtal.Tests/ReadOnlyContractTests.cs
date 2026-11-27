@@ -1,5 +1,6 @@
 using DoctorPortal.Application.Services;
-using DoctorPortal.WebAPI.Controllers;
+using DoctorPortal.WebAPI.Controllers.Admin;
+using DoctorPortal.WebAPI.Controllers.Public;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
 using System.Reflection;
