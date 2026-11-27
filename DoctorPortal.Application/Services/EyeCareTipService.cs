@@ -47,6 +47,7 @@ namespace DoctorPortal.Application.Services
                     Id = t.Id,
                     Title = t.Title,
                     Description = t.Description,
+                    BodyText = t.BodyText,
                     IsActive = t.IsActive,
                     CreatedAt = t.CreatedAt,
                     UpdatedAt = t.UpdatedAt
@@ -59,6 +60,7 @@ namespace DoctorPortal.Application.Services
             {
                 Title = dto.Title.Trim(),
                 Description = dto.Description.Trim(),
+                BodyText = NormalizeBody(dto.BodyText),
                 IsActive = dto.IsActive
             };
 
@@ -75,6 +77,7 @@ namespace DoctorPortal.Application.Services
 
             tip.Title = dto.Title.Trim();
             tip.Description = dto.Description.Trim();
+            tip.BodyText = NormalizeBody(dto.BodyText);
             tip.IsActive = dto.IsActive;
 
             _tips.Update(tip);
@@ -106,6 +109,9 @@ namespace DoctorPortal.Application.Services
 
         // ---------- helpers ----------
 
+        private static string? NormalizeBody(string? bodyText)
+            => string.IsNullOrWhiteSpace(bodyText) ? null : bodyText.Trim();
+
         private static Task<PagedResult<EyeCareTipDto>> ToPagedAsync(IQueryable<EyeCareTip> source, PagedQueryDto query)
         {
             var filtered = source;
@@ -127,6 +133,7 @@ namespace DoctorPortal.Application.Services
                     Id = t.Id,
                     Title = t.Title,
                     Description = t.Description,
+                    BodyText = t.BodyText,
                     IsActive = t.IsActive,
                     CreatedAt = t.CreatedAt,
                     UpdatedAt = t.UpdatedAt
@@ -154,6 +161,7 @@ namespace DoctorPortal.Application.Services
             Id = tip.Id,
             Title = tip.Title,
             Description = tip.Description,
+            BodyText = tip.BodyText,
             IsActive = tip.IsActive,
             CreatedAt = tip.CreatedAt,
             UpdatedAt = tip.UpdatedAt

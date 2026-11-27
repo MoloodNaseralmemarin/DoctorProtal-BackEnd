@@ -103,7 +103,59 @@ BEGIN
     PRINT '  DoctorProfiles.DeletedByUserId added';
 END
 
+IF COL_LENGTH('dbo.DoctorProfiles', 'Specialty') IS NULL
+BEGIN
+    ALTER TABLE [DoctorProfiles] ADD [Specialty] nvarchar(200) NULL;
+    PRINT '  DoctorProfiles.Specialty added';
+END
+
+IF COL_LENGTH('dbo.DoctorProfiles', 'Education') IS NULL
+BEGIN
+    ALTER TABLE [DoctorProfiles] ADD [Education] nvarchar(200) NULL;
+    PRINT '  DoctorProfiles.Education added';
+END
+
+IF COL_LENGTH('dbo.DoctorProfiles', 'Services') IS NULL
+BEGIN
+    ALTER TABLE [DoctorProfiles] ADD [Services] nvarchar(500) NULL;
+    PRINT '  DoctorProfiles.Services added';
+END
+
+/* The public title is a full sentence (51 characters today). Widen only. */
+IF EXISTS (
+    SELECT 1
+    FROM sys.columns c
+    JOIN sys.types t ON c.user_type_id = t.user_type_id
+    WHERE c.object_id = OBJECT_ID('dbo.DoctorProfiles')
+      AND c.name = 'FullName'
+      AND t.name = 'nvarchar'
+      AND c.max_length <> 300)
+BEGIN
+    ALTER TABLE [DoctorProfiles] ALTER COLUMN [FullName] nvarchar(150) NOT NULL;
+    PRINT '  DoctorProfiles.FullName widened to 150';
+END
+
+/* Rich-text biography; the stored value already exceeds 1000 characters. */
+IF EXISTS (
+    SELECT 1
+    FROM sys.columns c
+    JOIN sys.types t ON c.user_type_id = t.user_type_id
+    WHERE c.object_id = OBJECT_ID('dbo.DoctorProfiles')
+      AND c.name = 'ClinicInfo'
+      AND t.name = 'nvarchar'
+      AND c.max_length <> -1)
+BEGIN
+    ALTER TABLE [DoctorProfiles] ALTER COLUMN [ClinicInfo] nvarchar(max) NOT NULL;
+    PRINT '  DoctorProfiles.ClinicInfo widened to max';
+END
+
 /* ----------------------------------------------------------- EyeCareTips  */
+IF COL_LENGTH('dbo.EyeCareTips', 'BodyText') IS NULL
+BEGIN
+    ALTER TABLE [EyeCareTips] ADD [BodyText] nvarchar(max) NULL;
+    PRINT '  EyeCareTips.BodyText added';
+END
+
 IF COL_LENGTH('dbo.EyeCareTips', 'DeletedAtUtc') IS NULL
 BEGIN
     ALTER TABLE [EyeCareTips] ADD [DeletedAtUtc] datetime2 NULL;

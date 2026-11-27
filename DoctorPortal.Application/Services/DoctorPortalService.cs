@@ -30,6 +30,9 @@ namespace DoctorPortal.Application.Services
 
             profile.FullName = dto.FullName.Trim();
             profile.ClinicInfo = dto.ClinicInfo.Trim();
+            profile.Specialty = Normalize(dto.Specialty);
+            profile.Education = Normalize(dto.Education);
+            profile.Services = Normalize(dto.Services);
 
             _profiles.Update(profile);
             await _profiles.SaveChangesAsync();
@@ -54,7 +57,13 @@ namespace DoctorPortal.Application.Services
         {
             FullName = profile.FullName,
             ClinicInfo = profile.ClinicInfo,
+            Specialty = profile.Specialty,
+            Education = profile.Education,
+            Services = profile.Services,
             ImageUrl = profile.ImageUrl
         };
+
+        private static string? Normalize(string? value)
+            => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
 }
