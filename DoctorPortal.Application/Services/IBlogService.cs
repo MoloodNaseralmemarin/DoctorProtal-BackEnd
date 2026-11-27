@@ -1,22 +1,22 @@
-﻿
+using DoctorPortal.Application.DTOs;
 using DoctorPortal.Domain.Common;
-using DoctorPortal.Domain.Entities.Blogs;
-using DoctorPortal.Domain.Entities.EyeCareTips;
 
 namespace DoctorPortal.Application.Services
 {
     public interface IBlogService
     {
-        Task<IEnumerable<Blog>> GetAllAsync();
-        Task<Blog?> GetByIdAsync(int id);
-        Task<IEnumerable<Blog>> GetActiveAsync();
-        Task CreateAsync(Blog model);
-        Task UpdateAsync(int id, Blog model);
+        // Admin
+        Task<PagedResult<BlogListItemDto>> GetPagedAsync(BlogQueryDto query);
+        Task<PagedResult<BlogListItemDto>> GetDeletedAsync(PagedQueryDto query);
+        Task<BlogDto?> GetByIdAsync(int id);
+        Task<BlogDto> CreateAsync(CreateBlogDto dto);
+        Task<BlogDto> UpdateAsync(int id, UpdateBlogDto dto);
+        Task<BlogDto> SetImageAsync(int id, string imageUrl);
         Task DeleteAsync(int id);
+        Task RestoreAsync(int id);
 
-
-        Task<PagedResult<Blog>> GetPagedAsync(int pageNumber, int pageSize);
-
-        Task<PagedResult<Blog>> GetActivePagedAsync(int pageNumber, int pageSize);
+        // Public (active records only)
+        Task<PagedResult<BlogListItemDto>> GetPublicPagedAsync(BlogQueryDto query);
+        Task<BlogDto?> GetPublicByIdAsync(int id);
     }
 }

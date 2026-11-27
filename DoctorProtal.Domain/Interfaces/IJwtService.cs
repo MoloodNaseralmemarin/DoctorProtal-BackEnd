@@ -1,11 +1,11 @@
-﻿using DoctorPortal.Domain.Entities.Users;
+using DoctorPortal.Domain.Entities.Users;
 
-
-namespace DoctorPortal.Application.Services
+namespace DoctorPortal.Domain.Interfaces
 {
+    public record JwtTokenResult(string Token, DateTime ExpiresAtUtc);
+
     public interface IJwtService
     {
-        string GenerateToken(User user);
+        JwtTokenResult GenerateToken(User user);
     }
-
 }

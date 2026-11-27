@@ -1,12 +1,15 @@
 ﻿using DocPortal.Domain.Entities.Common;
+using System.ComponentModel.DataAnnotations;
 
 namespace DoctorPortal.Domain.Entities.Footers
 {
-    public class FooterAddressLine:BaseEntity
+    public class FooterAddressLine : BaseEntity
     {
-        public int FooterId { get; set;  }
-        public string Text { get; set; }
+        public int FooterId { get; set; }
 
-        public Footer Footer { get; set; }
+        [Required]
+        public string Text { get; set; } = null!;
+
+        public Footer? Footer { get; set; }
     }
 }

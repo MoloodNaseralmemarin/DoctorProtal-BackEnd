@@ -1,14 +1,15 @@
 ﻿using DocPortal.Domain.Entities.Common;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using System.ComponentModel.DataAnnotations;
 
 namespace DoctorPortal.Domain.Entities.Services
 {
-    public class Service:BaseEntity
+    public class Service : BaseEntity
     {
-        public string Title {  get; set; }
+        [Required]
+        public string Title { get; set; } = null!;
 
-        public string Description { get; set; }
+        public string? Description { get; set; }
+
+        public bool IsActive { get; set; } = true;
     }
 }

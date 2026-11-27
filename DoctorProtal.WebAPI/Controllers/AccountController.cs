@@ -1,32 +1,35 @@
-﻿using DoctorPortal.Application.DTOs;
+using DoctorPortal.Application.DTOs;
 using DoctorPortal.Application.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
-namespace DoctorPortal.API.Controllers
+namespace DoctorPortal.WebAPI.Controllers
 {
     [ApiController]
     [Route("api/login")]
-    public class AuthController : ControllerBase
+    public class AccountController : ControllerBase
     {
         private readonly IUserService _userService;
-       
 
-        public AuthController(IUserService userService)
+        public AccountController(IUserService userService)
         {
             _userService = userService;
- 
         }
 
+        /// <summary>Exchanges username + password for a JWT.</summary>
+        /// <remarks>Limited to 5 attempts per minute per client IP.</remarks>
+        [AllowAnonymous]
+        [EnableRateLimiting("login")]
         [HttpPost]
-        public async Task<IActionResult> Login(LoginRequestDto dto)
+        public async Task<ActionResult<LoginResponseDto>> Login([FromBody] LoginRequestDto dto)
         {
-            var token = await _userService.LoginAsync(dto);
-            if (token == null)
-                return Unauthorized();
+            var result = await _userService.LoginAsync(dto);
 
-            return Ok(token);
+            if (result is null)
+                return Unauthorized(new { status = 401, message = "Invalid username or password." });
+
+            return Ok(result);
         }
-
     }
-
 }

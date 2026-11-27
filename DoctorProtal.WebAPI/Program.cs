@@ -1,20 +1,32 @@
-﻿using DoctorPortal.Application.Services;
+using DoctorPortal.Application.DTOs;
+using DoctorPortal.Application.Services;
+using DoctorPortal.Domain.Entities.Users;
 using DoctorPortal.Domain.Interfaces;
 using DoctorPortal.Infrastructure.Persistence;
 using DoctorPortal.Infrastructure.Repositories;
+using DoctorPortal.WebAPI.Middleware;
 using DoctorPortal.WebAPI.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using System.Text;
-
+using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
 #region Controllers + Swagger
 
-builder.Services.AddControllers();
+builder.Services
+    .AddControllers()
+    .AddJsonOptions(options =>
+    {
+        // Enums (e.g. footer link groups) are exchanged as readable strings.
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddOpenApi();
 
@@ -41,6 +53,13 @@ builder.Services.AddSwaggerGen(options =>
 
 #region DI
 
+builder.Services.AddHttpContextAccessor();
+
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
+builder.Services.AddScoped<IFileStorageService, FileStorageService>();
+builder.Services.AddScoped<IMediaUrlResolver, MediaUrlResolver>();
+builder.Services.Configure<StaticFileOption>(builder.Configuration.GetSection("StaticFiles"));
+
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IUserService, UserService>();
 
@@ -65,8 +84,11 @@ builder.Services.AddScoped<IGalleryService, GalleryService>();
 builder.Services.AddScoped<IFooterRepository, FooterRepository>();
 builder.Services.AddScoped<IFooterService, FooterService>();
 
+// Generic fallback used for the footer child entities
+// (address lines / services / socials / links).
+builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+
 builder.Services.AddScoped<IJwtService, JwtService>();
-builder.Services.AddHttpContextAccessor();
 
 #endregion
 
@@ -74,25 +96,27 @@ builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddDbContext<DoctorPortalDBContext>(options =>
 {
-    var cs = builder.Configuration.GetConnectionString("Production");
-    options.UseSqlServer(cs);
+    options.UseSqlServer(ResolveConnectionString(builder));
 });
 
 #endregion
 
 #region CORS
 
+var allowedOrigins = builder.Configuration
+    .GetSection("Cors:AllowedOrigins")
+    .Get<string[]>()?
+    .Where(origin => !string.IsNullOrWhiteSpace(origin))
+    .ToArray() ?? Array.Empty<string>();
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("FrontendCorsPolicy", policy =>
     {
-        policy.WithOrigins(
-                "http://localhost:4200",
-                "https://www.dr-haghparast.ir",
-                "http://www.dr-haghparast.ir",
-                "https://haghparast.ir",
-                "http://haghparast.ir"
-            )
+        if (allowedOrigins.Length == 0)
+            return;
+
+        policy.WithOrigins(allowedOrigins)
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials();
@@ -101,64 +125,141 @@ builder.Services.AddCors(options =>
 
 #endregion
 
-#region JWT
+#region Rate limiting
 
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-.AddJwtBearer(options =>
+// Brute-force protection for the login endpoint: 5 attempts per minute per IP.
+builder.Services.AddRateLimiter(options =>
 {
-    options.TokenValidationParameters = new TokenValidationParameters
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.AddPolicy("login", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+
+    options.OnRejected = (context, _) =>
     {
-        ValidateIssuer = true,
-        ValidateAudience = true,
-        ValidateLifetime = true,
-        ValidateIssuerSigningKey = true,
-
-        ValidIssuer = builder.Configuration["Jwt:Issuer"],
-        ValidAudience = builder.Configuration["Jwt:Audience"],
-
-        IssuerSigningKey = new SymmetricSecurityKey(
-            Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!)
-        )
-    };
-
-    options.Events = new JwtBearerEvents
-    {
-        OnAuthenticationFailed = context =>
+        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        context.HttpContext.Response.ContentType = "application/json";
+        return new ValueTask(context.HttpContext.Response.WriteAsJsonAsync(new
         {
-            Console.WriteLine(context.Exception.ToString());
-            return Task.CompletedTask;
-        }
+            status = 429,
+            message = "Too many login attempts. Please try again in a minute."
+        }));
     };
 });
 
-builder.Services.AddAuthorization();
+#endregion
+
+#region JWT
+
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey))
+{
+    throw new InvalidOperationException(
+        "Jwt:Key is not configured. Set it in appsettings.Development.json for local development " +
+        "or through the environment variable Jwt__Key in production.");
+}
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+            ValidAudience = builder.Configuration["Jwt:Audience"],
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+            ClockSkew = TimeSpan.FromSeconds(30)
+        };
+
+        options.Events = new JwtBearerEvents
+        {
+            OnChallenge = context =>
+            {
+                // Consistent 401 body instead of an empty response.
+                context.HandleResponse();
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                context.Response.ContentType = "application/json";
+                return context.Response.WriteAsJsonAsync(new
+                {
+                    status = 401,
+                    message = "Authentication is required."
+                });
+            },
+            OnForbidden = context =>
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                context.Response.ContentType = "application/json";
+                return context.Response.WriteAsJsonAsync(new
+                {
+                    status = 403,
+                    message = "You are not allowed to perform this operation."
+                });
+            }
+        };
+    });
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("AdminOnly", policy => policy.RequireRole(Roles.Admin));
+});
 
 #endregion
 
 var app = builder.Build();
 
-#region PIPELINE (FIXED ORDER)
+#region Pipeline
+
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 app.UseStaticFiles();
-
 app.UseRouting();
-
 app.UseCors("FrontendCorsPolicy");
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
 
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+app.UseSwagger();
+app.UseSwaggerUI();
 
 app.MapControllers();
 
-// SPA fallback (Angular/React)
-app.MapFallbackToFile("index.html");
+// Optional SPA fallback: only when a frontend build has actually been published.
+var indexPath = Path.Combine(app.Environment.WebRootPath ?? string.Empty, "index.html");
+if (File.Exists(indexPath))
+    app.MapFallbackToFile("index.html");
 
 #endregion
 
 app.Run();
+
+static string ResolveConnectionString(WebApplicationBuilder builder)
+{
+    var preferred = builder.Environment.IsDevelopment() ? "Development" : "Production";
+
+    var connectionString = builder.Configuration.GetConnectionString(preferred);
+
+    if (string.IsNullOrWhiteSpace(connectionString) && preferred != "Production")
+        connectionString = builder.Configuration.GetConnectionString("Production");
+
+    if (string.IsNullOrWhiteSpace(connectionString))
+    {
+        throw new InvalidOperationException(
+            $"Connection string '{preferred}' is not configured. Add ConnectionStrings:{preferred} " +
+            $"to appsettings.{builder.Environment.EnvironmentName}.json or set the environment " +
+            $"variable ConnectionStrings__{preferred}.");
+    }
+
+    return connectionString;
+}

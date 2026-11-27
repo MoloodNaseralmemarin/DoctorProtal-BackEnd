@@ -1,21 +1,18 @@
-﻿using DoctorPortal.Domain.Entities.Blogs;
 using DoctorPortal.Domain.Entities.Users;
 using DoctorPortal.Domain.Interfaces;
 using DoctorPortal.Infrastructure.Persistence;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using Microsoft.EntityFrameworkCore;
 
 namespace DoctorPortal.Infrastructure.Repositories
 {
-    public class UserRepository: GenericRepository<User>, IUserRepository
+    public class UserRepository : GenericRepository<User>, IUserRepository
     {
-        private readonly DoctorPortalDBContext _context;
         public UserRepository(DoctorPortalDBContext context) : base(context)
         {
-            _context = context;
         }
 
-
+        public Task<User?> GetByUserNameAsync(string userName)
+            => GetQuery(includeDeleted: true)
+                .FirstOrDefaultAsync(u => u.UserName.ToLower() == userName.ToLower());
     }
 }

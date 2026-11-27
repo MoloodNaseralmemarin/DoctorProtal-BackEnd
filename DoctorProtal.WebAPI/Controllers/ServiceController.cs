@@ -1,26 +1,35 @@
-﻿using DoctorPortal.Application.DTOs;
+using DoctorPortal.Application.DTOs;
 using DoctorPortal.Application.Services;
-using DoctorPortal.Domain.Entities.Services;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace DoctorPortal.WebAPI.Controllers
 {
+    /// <summary>Public clinic services. Read-only by design.</summary>
     [ApiController]
     [Route("api/[controller]")]
     public class ServiceController : ControllerBase
     {
         private readonly IServiceService _serviceService;
+
         public ServiceController(IServiceService serviceService)
         {
             _serviceService = serviceService;
         }
 
+        /// <summary>Active services. "Index" is kept for the existing frontend.</summary>
+        [HttpGet]
         [HttpGet("Index")]
-        public async Task<IActionResult> Get()
+        public async Task<ActionResult<List<ServiceDto>>> Get()
+            => Ok(await _serviceService.GetAsync());
+
+        [HttpGet("{id:int}")]
+        public async Task<ActionResult<ServiceDto>> GetById(int id)
         {
-            var services = await _serviceService.GetAsync();
-            return Ok(services);
+            var service = await _serviceService.GetPublicByIdAsync(id);
+
+            return service is null
+                ? NotFound(new { status = 404, message = "Service not found." })
+                : Ok(service);
         }
     }
 }

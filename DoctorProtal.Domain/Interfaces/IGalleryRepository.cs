@@ -1,10 +1,8 @@
-﻿using DoctorPortal.Domain.Entities.GalleryImages;
-using DoctorPortal.Domain.Common;
+using DoctorPortal.Domain.Entities.GalleryImages;
 
 namespace DoctorPortal.Domain.Interfaces
 {
-    public interface IGalleryRepository: IGenericRepository<GalleryImage>
+    public interface IGalleryRepository : IGenericRepository<GalleryImage>
     {
-        Task<PagedResult<GalleryImage>> GetPagedAsync(int pageNumber, int pageSize);
     }
 }

@@ -1,73 +1,162 @@
-﻿using DoctorPortal.Domain.Common;
+using DoctorPortal.Application.Common;
+using DoctorPortal.Application.DTOs;
+using DoctorPortal.Domain.Common;
 using DoctorPortal.Domain.Entities.EyeCareTips;
 using DoctorPortal.Domain.Interfaces;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using Microsoft.EntityFrameworkCore;
 
 namespace DoctorPortal.Application.Services
 {
-    public class EyeCareTipService: IEyeCareTipService
+    public class EyeCareTipService : IEyeCareTipService
     {
-        private readonly IEyeCareTipRepository _eyeCareTipRepository;
+        private readonly IEyeCareTipRepository _tips;
 
-        public EyeCareTipService(IEyeCareTipRepository eyeCareTipRepository)
+        public EyeCareTipService(IEyeCareTipRepository tips)
         {
-            _eyeCareTipRepository = eyeCareTipRepository;
+            _tips = tips;
         }
 
-        public async Task<IEnumerable<EyeCareTip>> GetAllAsync()
+        public Task<PagedResult<EyeCareTipDto>> GetPagedAsync(EyeCareTipQueryDto query)
+            => ToPagedAsync(_tips.GetQuery(), query);
+
+        public Task<PagedResult<EyeCareTipDto>> GetDeletedAsync(PagedQueryDto query)
+            => ToPagedAsync(_tips.GetQuery(includeDeleted: true).Where(t => t.IsDeleted), query);
+
+        public Task<PagedResult<EyeCareTipDto>> GetPublicPagedAsync(EyeCareTipQueryDto query)
+            => ToPagedAsync(_tips.GetQuery().Where(t => t.IsActive), query);
+
+        public async Task<EyeCareTipDto?> GetByIdAsync(int id)
         {
-            return await _eyeCareTipRepository.GetAllAsync();
+            var tip = await _tips.GetByIdAsync(id);
+            return tip is null ? null : Map(tip);
         }
 
-        public async Task<EyeCareTip> GetByIdAsync(int id)
+        public async Task<EyeCareTipDto?> GetPublicByIdAsync(int id)
         {
-            return await _eyeCareTipRepository.GetByIdAsync(id);
+            var tip = await _tips.GetByIdAsync(id);
+            return tip is null || !tip.IsActive ? null : Map(tip);
         }
 
-        public async Task<IEnumerable<EyeCareTip>> GetActiveAsync()
+        public async Task<List<EyeCareTipDto>> GetActiveAsync()
+            => await _tips.GetQuery()
+                .Where(t => t.IsActive)
+                .OrderByDescending(t => t.CreatedAt)
+                .AsNoTracking()
+                .Select(t => new EyeCareTipDto
+                {
+                    Id = t.Id,
+                    Title = t.Title,
+                    Description = t.Description,
+                    IsActive = t.IsActive,
+                    CreatedAt = t.CreatedAt,
+                    UpdatedAt = t.UpdatedAt
+                })
+                .ToListAsync();
+
+        public async Task<EyeCareTipDto> CreateAsync(CreateEyeCareTipDto dto)
         {
-            return _eyeCareTipRepository
-                .GetQuery()
-                .Where(x => x.IsActive)
-                .AsEnumerable();
+            var tip = new EyeCareTip
+            {
+                Title = dto.Title.Trim(),
+                Description = dto.Description.Trim(),
+                IsActive = dto.IsActive
+            };
+
+            await _tips.AddAsync(tip);
+            await _tips.SaveChangesAsync();
+
+            return Map(tip);
         }
 
-        public async Task<int> CreateAsync(EyeCareTip model)
+        public async Task<EyeCareTipDto> UpdateAsync(int id, UpdateEyeCareTipDto dto)
         {
-            await _eyeCareTipRepository.AddAsync(model);
-            await _eyeCareTipRepository.SaveChangesAsync();
-            return model.Id;
-        }
+            var tip = await _tips.GetByIdAsync(id)
+                ?? throw new NotFoundException("Eye care tip not found.");
 
-        public async Task UpdateAsync(int id, EyeCareTip model)
-        {
-            var entity = await _eyeCareTipRepository.GetByIdAsync(id);
-            if (entity == null)
-                throw new Exception("EyeCareTip not found");
+            tip.Title = dto.Title.Trim();
+            tip.Description = dto.Description.Trim();
+            tip.IsActive = dto.IsActive;
 
-            entity.Title = model.Title;
-            entity.Description = model.Description;
-            entity.IsActive = model.IsActive;
+            _tips.Update(tip);
+            await _tips.SaveChangesAsync();
 
-            _eyeCareTipRepository.Update(entity);
-            await _eyeCareTipRepository.SaveChangesAsync();
+            return Map(tip);
         }
 
         public async Task DeleteAsync(int id)
         {
-            var entity = await _eyeCareTipRepository.GetByIdAsync(id);
-            if (entity == null)
-                throw new Exception("EyeCareTip not found");
+            var tip = await _tips.GetByIdAsync(id)
+                ?? throw new NotFoundException("Eye care tip not found.");
 
-            _eyeCareTipRepository.Remove(entity);
-            await _eyeCareTipRepository.SaveChangesAsync();
+            _tips.Remove(tip);
+            await _tips.SaveChangesAsync();
         }
 
-        public async Task<PagedResult<EyeCareTip>> GetPagedAsync(int pageNumber, int pageSize)
+        public async Task RestoreAsync(int id)
         {
-            return await _eyeCareTipRepository.GetPagedAsync(pageNumber, pageSize);
+            var tip = await _tips.GetByIdAsync(id, includeDeleted: true)
+                ?? throw new NotFoundException("Eye care tip not found.");
+
+            if (!tip.IsDeleted)
+                throw new ConflictException("Eye care tip is not deleted.");
+
+            _tips.Restore(tip);
+            await _tips.SaveChangesAsync();
         }
+
+        // ---------- helpers ----------
+
+        private static Task<PagedResult<EyeCareTipDto>> ToPagedAsync(IQueryable<EyeCareTip> source, PagedQueryDto query)
+        {
+            var filtered = source;
+
+            if (!string.IsNullOrWhiteSpace(query.Search))
+            {
+                var term = query.Search.Trim();
+                filtered = filtered.Where(t => t.Title.Contains(term) || t.Description.Contains(term));
+            }
+
+            if (query.IsActive.HasValue)
+                filtered = filtered.Where(t => t.IsActive == query.IsActive.Value);
+
+            var ordered = ApplySort(filtered, query);
+
+            return ordered
+                .Select(t => new EyeCareTipDto
+                {
+                    Id = t.Id,
+                    Title = t.Title,
+                    Description = t.Description,
+                    IsActive = t.IsActive,
+                    CreatedAt = t.CreatedAt,
+                    UpdatedAt = t.UpdatedAt
+                })
+                .ToPagedResultAsync(query);
+        }
+
+        private static IQueryable<EyeCareTip> ApplySort(IQueryable<EyeCareTip> source, PagedQueryDto query)
+        {
+            if (string.IsNullOrWhiteSpace(query.SortBy))
+                return source.OrderByDescending(t => t.CreatedAt);
+
+            return query.SortBy.Trim().ToLowerInvariant() switch
+            {
+                "title" => query.SortDescending ? source.OrderByDescending(t => t.Title) : source.OrderBy(t => t.Title),
+                "isactive" => query.SortDescending ? source.OrderByDescending(t => t.IsActive) : source.OrderBy(t => t.IsActive),
+                "updatedat" => query.SortDescending ? source.OrderByDescending(t => t.UpdatedAt) : source.OrderBy(t => t.UpdatedAt),
+                "createdat" => query.SortDescending ? source.OrderByDescending(t => t.CreatedAt) : source.OrderBy(t => t.CreatedAt),
+                _ => source.OrderByDescending(t => t.CreatedAt)
+            };
+        }
+
+        private static EyeCareTipDto Map(EyeCareTip tip) => new()
+        {
+            Id = tip.Id,
+            Title = tip.Title,
+            Description = tip.Description,
+            IsActive = tip.IsActive,
+            CreatedAt = tip.CreatedAt,
+            UpdatedAt = tip.UpdatedAt
+        };
     }
 }

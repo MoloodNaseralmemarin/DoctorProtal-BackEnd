@@ -1,6 +1,8 @@
 <Solution>
+  <Folder Name="/DoctorProtal.WebAPI/" />
   <Project Path="DoctorPortal.Application/DoctorPortal.Application.csproj" />
   <Project Path="DoctorProtal.Domain/DoctorPortal.Domain.csproj" />
   <Project Path="DoctorProtal.Infrastructure/DoctorPortal.Infrastructure.csproj" />
+  <Project Path="DoctorProtal.Tests/DoctorProtal.Tests.csproj" />
   <Project Path="DoctorProtal.WebAPI/DoctorPortal.WebAPI.csproj" />
 </Solution>

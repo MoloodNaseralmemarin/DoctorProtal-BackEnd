@@ -1,10 +1,11 @@
-﻿using DoctorPortal.Application.Services;
-using DoctorPortal.Domain.Entities.Blogs;
-using DoctorPortal.Domain.Entities.Services;
+using DoctorPortal.Application.DTOs;
+using DoctorPortal.Application.Services;
+using DoctorPortal.Domain.Common;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DoctorPortal.WebAPI.Controllers
 {
+    /// <summary>Public blog endpoint. Read-only by design.</summary>
     [ApiController]
     [Route("api/[controller]")]
     public class BlogController : ControllerBase
@@ -16,15 +17,19 @@ namespace DoctorPortal.WebAPI.Controllers
             _blogService = blogService;
         }
 
-        [HttpGet("{id:int}")]
-        public async Task<IActionResult> GetById(int id)
-        {
-            var item = await _blogService.GetByIdAsync(id);
-            if (item == null)
-                return NotFound();
+        /// <summary>Published (active) blogs, paged.</summary>
+        [HttpGet]
+        public async Task<ActionResult<PagedResult<BlogListItemDto>>> Get([FromQuery] BlogQueryDto query)
+            => Ok(await _blogService.GetPublicPagedAsync(query));
 
-            return Ok(item);
+        [HttpGet("{id:int}")]
+        public async Task<ActionResult<BlogDto>> GetById(int id)
+        {
+            var blog = await _blogService.GetPublicByIdAsync(id);
+
+            return blog is null
+                ? NotFound(new { status = 404, message = "Blog not found." })
+                : Ok(blog);
         }
     }
-
 }

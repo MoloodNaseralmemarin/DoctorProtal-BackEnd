@@ -1,22 +1,31 @@
-﻿using DoctorPortal.Application.DTOs;
+using DoctorPortal.Application.DTOs;
 using DoctorPortal.Application.Services;
 using Microsoft.AspNetCore.Mvc;
 
-[ApiController]
-[Route("api/[controller]")]
-public class SiteBannerController : ControllerBase
+namespace DoctorPortal.WebAPI.Controllers
 {
-    private readonly ISiteBannerService _siteBannerService;
+    /// <summary>Public site banner. Read-only by design.</summary>
+    [ApiController]
+    [Route("api/[controller]")]
+    public class SiteBannerController : ControllerBase
+    {
+        private readonly ISiteBannerService _siteBannerService;
 
-    public SiteBannerController(ISiteBannerService siteBannerService)
-    {
-        _siteBannerService = siteBannerService;
-    }
-    [Route("site-banner")]
-    [HttpGet]
-    public async Task<IActionResult> Get()
-    {
-        var banner = await _siteBannerService.GetAsync();
-        return Ok(banner);
+        public SiteBannerController(ISiteBannerService siteBannerService)
+        {
+            _siteBannerService = siteBannerService;
+        }
+
+        /// <summary>Current banner; "site-banner" is kept for the existing frontend.</summary>
+        [HttpGet]
+        [HttpGet("site-banner")]
+        public async Task<ActionResult<SiteBannerDto>> Get()
+        {
+            var banner = await _siteBannerService.GetAsync();
+
+            return banner is null
+                ? NotFound(new { status = 404, message = "Site banner not found." })
+                : Ok(banner);
+        }
     }
 }

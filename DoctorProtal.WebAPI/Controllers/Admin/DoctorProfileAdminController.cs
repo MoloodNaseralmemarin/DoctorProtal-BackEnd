@@ -1,47 +1,55 @@
-﻿using DoctorPortal.Application.DTOs;
+using DoctorPortal.Application.DTOs;
 using DoctorPortal.Application.Services;
+using DoctorPortal.Domain.Entities.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-
 namespace DoctorPortal.WebAPI.Controllers
 {
-    [Authorize]
+    /// <summary>
+    /// DoctorProfile is a singleton record.
+    /// Only Read and Update exist here — there is deliberately no
+    /// Create or Delete endpoint, so no caller can add a second profile
+    /// or remove the existing one.
+    /// </summary>
+    [Authorize(Roles = Roles.Admin)]
     [ApiController]
     [Route("api/[controller]")]
     public class DoctorProfileAdminController : ControllerBase
     {
+        private const string ImageFolder = "doctor";
+
         private readonly IDoctorPortalService _doctorPortalService;
-        public DoctorProfileAdminController(IDoctorPortalService doctorPortalService)
+        private readonly IFileStorageService _files;
+
+        public DoctorProfileAdminController(IDoctorPortalService doctorPortalService, IFileStorageService files)
         {
-            _doctorPortalService=doctorPortalService;
+            _doctorPortalService = doctorPortalService;
+            _files = files;
         }
 
-        /// <summary>
-        /// Retrieves the main doctor profile information.
-        /// Returns a single static doctor record for the portal.
-        /// </summary>
-        /// <returns>Doctor profile data</returns>
-        /// <summary>
-        /// دریافت اطلاعات پروفایل اصلی پزشک.
-        /// این متد فقط یک رکورد ثابت را برمی‌گرداند.
-        /// </summary>
+        [HttpGet]
+        [HttpGet("Get")]
+        public async Task<ActionResult<DoctorProfileDto>> Get()
+        {
+            var profile = await _doctorPortalService.GetProfileAsync();
+
+            return profile is null
+                ? NotFound(new { status = 404, message = "Doctor profile not found." })
+                : Ok(profile);
+        }
 
         [HttpPut]
-        [Route("Update")]
-        public async Task<IActionResult> Update([FromBody] DoctorProfileDto dto)
+        [HttpPut("Update")]
+        public async Task<ActionResult<DoctorProfileDto>> Update([FromBody] UpdateDoctorProfileDto dto)
+            => Ok(await _doctorPortalService.UpdateAsync(dto));
+
+        [HttpPost("Image")]
+        [Consumes("multipart/form-data")]
+        public async Task<ActionResult<DoctorProfileDto>> UploadImage(IFormFile file)
         {
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
-
-            var profile = await _doctorPortalService.GetProfileAsync();
-            if (profile == null)
-                return NotFound();
-
-            profile.FullName = dto.FullName;
-            profile.ClinicInfo = dto.ClinicInfo;
-            await _doctorPortalService.UpdateAsync(profile);
-            return NoContent();
+            var imageUrl = await _files.SaveImageAsync(file, ImageFolder);
+            return Ok(await _doctorPortalService.SetImageAsync(imageUrl));
         }
     }
 }

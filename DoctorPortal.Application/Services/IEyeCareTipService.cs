@@ -1,24 +1,22 @@
-﻿using DoctorPortal.Domain.Common;
-using DoctorPortal.Domain.Entities.EyeCareTips;
-using DoctorPortal.Domain.Entities.GalleryImages;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using DoctorPortal.Application.DTOs;
+using DoctorPortal.Domain.Common;
 
 namespace DoctorPortal.Application.Services
 {
     public interface IEyeCareTipService
     {
-        Task<IEnumerable<EyeCareTip>> GetAllAsync();
-        
-        Task<IEnumerable<EyeCareTip>> GetActiveAsync();
-        Task<int> CreateAsync(EyeCareTip model);
-        Task UpdateAsync(int id, EyeCareTip model);
+        // Admin
+        Task<PagedResult<EyeCareTipDto>> GetPagedAsync(EyeCareTipQueryDto query);
+        Task<PagedResult<EyeCareTipDto>> GetDeletedAsync(PagedQueryDto query);
+        Task<EyeCareTipDto?> GetByIdAsync(int id);
+        Task<EyeCareTipDto> CreateAsync(CreateEyeCareTipDto dto);
+        Task<EyeCareTipDto> UpdateAsync(int id, UpdateEyeCareTipDto dto);
         Task DeleteAsync(int id);
+        Task RestoreAsync(int id);
 
-
-        Task<PagedResult<EyeCareTip>> GetPagedAsync(int pageNumber, int pageSize);
-
-        Task<EyeCareTip> GetByIdAsync(int id);
+        // Public (active records only)
+        Task<PagedResult<EyeCareTipDto>> GetPublicPagedAsync(EyeCareTipQueryDto query);
+        Task<EyeCareTipDto?> GetPublicByIdAsync(int id);
+        Task<List<EyeCareTipDto>> GetActiveAsync();
     }
 }

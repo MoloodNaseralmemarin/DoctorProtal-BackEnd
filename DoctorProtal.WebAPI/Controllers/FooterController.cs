@@ -1,25 +1,30 @@
-﻿using DoctorPortal.Application.Services;
+using DoctorPortal.Application.DTOs;
+using DoctorPortal.Application.Services;
 using Microsoft.AspNetCore.Mvc;
 
-[ApiController]
-[Route("api/[controller]")]
-public class FooterController : ControllerBase
+namespace DoctorPortal.WebAPI.Controllers
 {
-    private readonly IFooterService _footerService;
-
-    public FooterController(IFooterService footerService)
+    /// <summary>Public footer endpoint. Read-only by design.</summary>
+    [ApiController]
+    [Route("api/[controller]")]
+    public class FooterController : ControllerBase
     {
-        _footerService = footerService;
-    }
+        private readonly IFooterService _footerService;
 
-    [HttpGet]
-    public async Task<IActionResult> GetFooter()
-    {
-        var footer = await _footerService.GetFooterAsync();
+        public FooterController(IFooterService footerService)
+        {
+            _footerService = footerService;
+        }
 
-        if (footer == null)
-            return NotFound();
+        /// <summary>Published footer content; 404 when unpublished or missing.</summary>
+        [HttpGet]
+        public async Task<ActionResult<FooterDto>> GetFooter()
+        {
+            var footer = await _footerService.GetFooterAsync();
 
-        return Ok(footer);
+            return footer is null
+                ? NotFound(new { status = 404, message = "Footer is not available." })
+                : Ok(footer);
+        }
     }
 }

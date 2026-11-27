@@ -1,26 +1,50 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+using DoctorPortal.Domain.Common;
+using System.ComponentModel.DataAnnotations;
 
 namespace DoctorPortal.Application.DTOs
 {
-
-    public class BlogDto
+    /// <summary>List row (admin and public).</summary>
+    public class BlogListItemDto
     {
         public int Id { get; set; }
-        public string Title { get; set; }
-        public string Description { get; set; }
+        public string Title { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public string? ImageUrl { get; set; }
+        public bool IsActive { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public DateTime? UpdatedAt { get; set; }
     }
+
+    /// <summary>Full record (admin and public detail).</summary>
+    public class BlogDto : BlogListItemDto
+    {
+        public string? BodyText { get; set; }
+    }
+
     public class CreateBlogDto
     {
-        public string Title { get; set; } 
-        public string Description { get; set; }
+        [Required(ErrorMessage = "Title is required.")]
+        [StringLength(200, MinimumLength = 1)]
+        public string Title { get; set; } = null!;
+
+        [Required(ErrorMessage = "Description is required.")]
+        [StringLength(1000, MinimumLength = 1)]
+        public string Description { get; set; } = null!;
+
+        [StringLength(100_000)]
+        public string? BodyText { get; set; }
+
+        [StringLength(500)]
+        public string? ImageUrl { get; set; }
+
+        public bool IsActive { get; set; } = true;
     }
 
-    public class UpdateBlogDto
+    public class UpdateBlogDto : CreateBlogDto
     {
-        public int Id { get; set; }
-        public string Title { get; set; }
-        public string Description { get; set; }
+    }
+
+    public class BlogQueryDto : PagedQueryDto
+    {
     }
 }

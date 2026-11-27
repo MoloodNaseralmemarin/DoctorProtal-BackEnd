@@ -1,14 +1,17 @@
-﻿using DocPortal.Domain.Entities.Doctors;
 using DoctorPortal.Application.DTOs;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace DoctorPortal.Application.Services
 {
+    /// <summary>
+    /// DoctorProfile is a singleton: read + update only.
+    /// There is intentionally no create or delete operation.
+    /// </summary>
     public interface IDoctorPortalService
     {
-        Task<DoctorProfileDto> GetProfileAsync();
-        Task UpdateAsync(DoctorProfileDto dto);
+        Task<DoctorProfileDto?> GetProfileAsync();
+
+        Task<DoctorProfileDto> UpdateAsync(UpdateDoctorProfileDto dto);
+
+        Task<DoctorProfileDto> SetImageAsync(string imageUrl);
     }
 }

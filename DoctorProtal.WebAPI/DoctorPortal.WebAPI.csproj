@@ -21,6 +21,8 @@
     </PackageReference>
 
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.2.1" />
+
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
   </ItemGroup>
 
   <ItemGroup>

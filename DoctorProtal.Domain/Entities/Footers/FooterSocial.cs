@@ -1,15 +1,19 @@
 ﻿using DocPortal.Domain.Entities.Common;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using System.ComponentModel.DataAnnotations;
 
 namespace DoctorPortal.Domain.Entities.Footers
 {
-    public class FooterSocial:BaseEntity
+    public class FooterSocial : BaseEntity
     {
         public int FooterId { get; set; }
-        public string Icon { get; set; }
-        public string Link { get; set; }
-        public Footer Footer { get; set; }
+
+        /// <summary>Icon key/CSS class used by the frontend (e.g. "instagram").</summary>
+        [Required]
+        public string Icon { get; set; } = null!;
+
+        [Required]
+        public string Link { get; set; } = null!;
+
+        public Footer? Footer { get; set; }
     }
 }
